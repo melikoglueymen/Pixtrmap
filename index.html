@@ -3,19 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Eymen Pixmap World</title>
+    <title>Eymen Pixmap Mobile</title>
     <style>
-        /* Genel Tasarım ve Arka Plan */
+        /* Genel Tasarım */
         body {
             margin: 0;
             padding: 0;
-            background-color: #cccccc; /* Ekrandaki gri arka plan */
+            background-color: #cccccc;
             font-family: Arial, sans-serif;
-            overflow: hidden; /* Kaydırma çubuklarını gizle */
+            overflow: hidden; /* Tarayıcının kendi kaydırmasını kapatır */
             user-select: none;
+            -webkit-user-select: none;
+            touch-action: none; /* Mobilde tarayıcı hareketlerini (geri gitme vs) iptal eder */
         }
 
-        /* Harita ve Çizim Alanı */
+        /* Harita Ana Taşıyıcısı */
         #map-container {
             position: absolute;
             top: 0;
@@ -29,93 +31,109 @@
             cursor: grabbing;
         }
 
+        /* Harita ve Çizim Alanı (Hareket Edecek Kısım) */
         #map-wrapper {
             position: absolute;
-            width: 2000px; /* Haritanın genel boyutu */
+            width: 2000px;
             height: 1000px;
-            /* Dünya haritası SVG'si ve okyanus mavisi */
+            /* Okyanus mavisi arka plan */
             background-color: #c4dcf0; 
-            background-image: url('https://upload.wikimedia.org/wikipedia/commons/archive/a/a2/20060906000547%21BlankMap-World6.svg');
+            /* Sınırları belli, içi beyaz dünya haritası PNG'si */
+            background-image: url('https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/BlankMap-World6.svg/2000px-BlankMap-World6.svg.png');
             background-size: cover;
             background-position: center;
+            background-repeat: no-repeat;
             transform-origin: 0 0;
-            box-shadow: 0 0 20px rgba(0,0,0,0.2);
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
         }
 
-        /* Çizimlerin Yapılacağı Şeffaf Canvas */
+        /* Piksellerin Çizileceği Şeffaf Katman */
         #canvas {
             position: absolute;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            image-rendering: pixelated; /* Piksellerin net görünmesi için */
+            image-rendering: pixelated; /* Pikseller bulanıklaşmasın diye */
         }
 
-        /* Sol Araç Çubuğu (Toolbar) */
+        /* Mobil Uyumlu Sol Menü */
         .toolbar-left {
             position: absolute;
-            top: 20px;
-            left: 20px;
+            top: 15px;
+            left: 15px;
             display: flex;
             flex-direction: column;
             background: white;
             border: 1px solid #aaa;
-            box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+            box-shadow: 2px 2px 10px rgba(0,0,0,0.3);
+            border-radius: 5px;
+            overflow: hidden;
         }
 
         .toolbar-left button {
-            width: 40px;
-            height: 40px;
+            width: 45px;
+            height: 45px; /* Mobilde basması kolay olsun diye büyütüldü */
             background: white;
             border: none;
-            border-bottom: 1px solid #eee;
-            font-size: 18px;
+            border-bottom: 1px solid #ddd;
+            font-size: 20px;
             cursor: pointer;
         }
-        .toolbar-left button:hover { background: #f0f0f0; }
+        .toolbar-left button:last-child { border-bottom: none; }
+        .toolbar-left button:active { background: #e0e0e0; }
 
-        /* Sol Alt Bilgi Paneli (Koordinat ve Kişi Sayısı) */
+        /* Mobil Uyumlu Alt Bilgi Paneli */
         .bottom-left-panel {
             position: absolute;
-            bottom: 20px;
-            left: 20px;
+            bottom: 15px;
+            left: 15px;
             display: flex;
             flex-direction: column;
             gap: 5px;
+            pointer-events: none; /* Tıklamaları engelleme haritaya geçsin */
         }
 
         .info-box {
-            background: white;
+            background: rgba(255, 255, 255, 0.9);
             border: 1px solid #aaa;
             padding: 8px 12px;
             font-size: 14px;
+            font-weight: bold;
             box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+            border-radius: 4px;
             text-align: center;
         }
 
-        /* Sağ Alt Palet (Renkler) */
+        /* Mobil Uyumlu Renk Paleti */
         .bottom-right-panel {
             position: absolute;
-            bottom: 20px;
-            right: 20px;
+            bottom: 15px;
+            right: 15px;
             display: flex;
-            gap: 10px;
-            background: white;
-            padding: 5px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            width: 140px;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px;
             border: 1px solid #aaa;
-            box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+            box-shadow: 2px 2px 10px rgba(0,0,0,0.3);
+            border-radius: 5px;
         }
 
         .color-btn {
-            width: 30px;
-            height: 30px;
-            border: 1px solid #000;
+            width: 35px;
+            height: 35px; /* Mobilde parmak ucu için ideal boyut */
+            border: 2px solid #ccc;
+            border-radius: 50%;
             cursor: pointer;
+            box-sizing: border-box;
         }
         .color-btn.active {
-            border: 3px solid #ffcc00;
-            transform: scale(1.1);
+            border: 3px solid #000;
+            transform: scale(1.15);
+            box-shadow: 0 0 5px rgba(0,0,0,0.5);
         }
     </style>
 </head>
@@ -128,16 +146,13 @@
     </div>
 
     <div class="toolbar-left">
-        <button title="Merkeze Dön">🏠</button>
+        <button id="btn-center" title="Merkeze Dön">🏠</button>
         <button title="Ayarlar">⚙️</button>
         <button title="Profil">👤</button>
         <button title="İndir">📥</button>
-        <button title="Bilgi">❓</button>
-        <button title="Oyuncular">👥</button>
     </div>
 
     <div class="bottom-left-panel">
-        <div class="info-box">✏️ Harita</div>
         <div class="info-box">👥 1 Çevrimiçi</div>
         <div class="info-box" id="coordsDisplay">(0, 0)</div>
     </div>
@@ -152,11 +167,12 @@
         const ctx = canvas.getContext('2d');
         const coordsDisplay = document.getElementById('coordsDisplay');
         const palette = document.getElementById('palette');
+        const btnCenter = document.getElementById('btn-center');
 
         // Renkler ve Çizim Ayarları
-        const colors = ['#000000', '#ffffff', '#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff'];
-        let selectedColor = '#000000';
-        const pixelSize = 4; // Her bir tıklamada 4x4 piksellik bir kare boyar (daha rahat görünmesi için)
+        const colors = ['#000000', '#ffffff', '#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#8b4513'];
+        let selectedColor = '#ff0000'; // Varsayılan renk kırmızı
+        const pixelSize = 4; // Tıklanınca çizilecek pikselin boyutu
 
         // Paleti Oluştur
         colors.forEach(color => {
@@ -165,77 +181,156 @@
             btn.style.backgroundColor = color;
             if(color === selectedColor) btn.classList.add('active');
             
-            btn.addEventListener('click', () => {
-                document.querySelector('.color-btn.active').classList.remove('active');
-                btn.classList.add('active');
-                selectedColor = color;
+            btn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                changeColor(color, btn);
             });
+            btn.addEventListener('click', () => changeColor(color, btn));
             palette.appendChild(btn);
         });
 
-        // Harita Sürükleme ve Yakınlaştırma (Pan & Zoom) Değişkenleri
+        function changeColor(color, btnElement) {
+            document.querySelector('.color-btn.active').classList.remove('active');
+            btnElement.classList.add('active');
+            selectedColor = color;
+        }
+
+        // --- HAREKET VE YAKINLAŞTIRMA SİSTEMİ (PC + MOBİL) ---
         let isDragging = false;
         let startX, startY;
-        let panX = (window.innerWidth - 2000) / 2; // Başlangıçta ortala
+        
+        // Ekranı tam ortalayarak başlat
+        let panX = (window.innerWidth - 2000) / 2;
         let panY = (window.innerHeight - 1000) / 2;
         let scale = 1;
 
-        // Başlangıç pozisyonunu ayarla
+        // Mobil Zoom Değişkenleri
+        let initialPinchDistance = null;
+        let initialScale = 1;
+        let touchMoved = false;
+
+        function updateTransform() {
+            wrapper.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+        }
         updateTransform();
 
-        // 1. Sürükleme İşlemleri (Mouse & Dokunmatik)
+        // --- MOBİL DOKUNMATİK ETKİNLİKLERİ (TOUCH) ---
+        container.addEventListener('touchstart', (e) => {
+            touchMoved = false;
+            if (e.touches.length === 1) {
+                // Tek parmak: Kaydırma hazırlığı
+                isDragging = true;
+                startX = e.touches[0].clientX - panX;
+                startY = e.touches[0].clientY - panY;
+            } else if (e.touches.length === 2) {
+                // Çift parmak: Yakınlaştırma (Pinch Zoom) hazırlığı
+                isDragging = false; 
+                initialPinchDistance = getDistance(e.touches[0], e.touches[1]);
+                initialScale = scale;
+            }
+        }, {passive: false});
+
+        container.addEventListener('touchmove', (e) => {
+            e.preventDefault(); // Sayfanın aşağı kaymasını engeller
+            touchMoved = true;
+            
+            if (e.touches.length === 1 && isDragging) {
+                // Tek parmakla kaydırma
+                panX = e.touches[0].clientX - startX;
+                panY = e.touches[0].clientY - startY;
+                updateTransform();
+            } else if (e.touches.length === 2 && initialPinchDistance) {
+                // Çift parmakla yakınlaştırma
+                const currentDistance = getDistance(e.touches[0], e.touches[1]);
+                const zoomFactor = currentDistance / initialPinchDistance;
+                scale = Math.min(Math.max(0.2, initialScale * zoomFactor), 8); // Max 8x zoom
+                updateTransform();
+            }
+        }, {passive: false});
+
+        container.addEventListener('touchend', (e) => {
+            // Ekrana dokunma bitti, eğer parmak hareket etmediyse bu bir "Tıklama (Çizim)"dir
+            if (!touchMoved && e.changedTouches.length === 1) {
+                drawAction(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+            }
+            
+            if (e.touches.length < 2) initialPinchDistance = null;
+            if (e.touches.length === 0) isDragging = false;
+        });
+
+        function getDistance(touch1, touch2) {
+            const dx = touch1.clientX - touch2.clientX;
+            const dy = touch1.clientY - touch2.clientY;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+
+        // --- BİLGİSAYAR FARE ETKİNLİKLERİ (MOUSE) ---
         container.addEventListener('mousedown', (e) => {
             isDragging = true;
+            touchMoved = false;
             startX = e.clientX - panX;
             startY = e.clientY - panY;
         });
 
-        window.addEventListener('mouseup', () => isDragging = false);
+        window.addEventListener('mouseup', (e) => {
+            isDragging = false;
+            if (!touchMoved) {
+                drawAction(e.clientX, e.clientY);
+            }
+        });
 
         window.addEventListener('mousemove', (e) => {
-            if (!isDragging) return;
+            if (!isDragging) {
+                // Farenin ucundaki koordinatı göster (Sadece PC)
+                updateCoordsDisplay(e.clientX, e.clientY);
+                return;
+            }
+            touchMoved = true;
             panX = e.clientX - startX;
             panY = e.clientY - startY;
             updateTransform();
         });
 
-        // 2. Yakınlaştırma (Mouse Tekerleği)
         container.addEventListener('wheel', (e) => {
             e.preventDefault();
             const zoomAmount = e.deltaY * -0.001;
-            const newScale = Math.min(Math.max(0.2, scale + zoomAmount), 5); // Max 5x zoom, Min 0.2x
-            
-            // Zoom yaparken farenin olduğu yere doğru yaklaşma mantığı (basitleştirilmiş)
-            scale = newScale;
+            scale = Math.min(Math.max(0.2, scale + zoomAmount), 8);
             updateTransform();
         });
 
-        function updateTransform() {
-            wrapper.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+        // --- ÇİZİM VE KOORDİNAT FONKSİYONLARI ---
+        function updateCoordsDisplay(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            const x = Math.floor((clientX - rect.left) / scale);
+            const y = Math.floor((clientY - rect.top) / scale);
+            if (x >= 0 && y >= 0 && x <= 2000 && y <= 1000) {
+                coordsDisplay.innerText = `(${x}, ${y})`;
+            }
         }
 
-        // 3. Piksel Çizme ve Koordinat Bulma
-        canvas.addEventListener('mousemove', (e) => {
+        function drawAction(clientX, clientY) {
             const rect = canvas.getBoundingClientRect();
-            const x = Math.floor((e.clientX - rect.left) / scale);
-            const y = Math.floor((e.clientY - rect.top) / scale);
-            coordsDisplay.innerText = `(${x}, ${y})`;
-        });
+            const x = Math.floor((clientX - rect.left) / scale);
+            const y = Math.floor((clientY - rect.top) / scale);
 
-        canvas.addEventListener('click', (e) => {
-            const rect = canvas.getBoundingClientRect();
-            // Tıklanan noktanın canvas üzerindeki gerçek X ve Y'sini hesapla
-            const x = Math.floor((e.clientX - rect.left) / scale);
-            const y = Math.floor((e.clientY - rect.top) / scale);
+            // Sadece harita sınırları içine çizim yap
+            if (x >= 0 && y >= 0 && x <= 2000 && y <= 1000) {
+                ctx.fillStyle = selectedColor;
+                const gridX = Math.floor(x / pixelSize) * pixelSize;
+                const gridY = Math.floor(y / pixelSize) * pixelSize;
+                ctx.fillRect(gridX, gridY, pixelSize, pixelSize);
+                
+                // Tıklanan yerin koordinatını güncelle
+                coordsDisplay.innerText = `(${gridX}, ${gridY})`;
+            }
+        }
 
-            // Rengi Canvas'a çiz
-            ctx.fillStyle = selectedColor;
-            
-            // Pikselleri ızgaraya oturtmak için yuvarlama (Örn: 4'ün katları)
-            const gridX = Math.floor(x / pixelSize) * pixelSize;
-            const gridY = Math.floor(y / pixelSize) * pixelSize;
-            
-            ctx.fillRect(gridX, gridY, pixelSize, pixelSize);
+        // Ev (Merkez) Butonu
+        btnCenter.addEventListener('click', () => {
+            panX = (window.innerWidth - 2000) / 2;
+            panY = (window.innerHeight - 1000) / 2;
+            scale = 1;
+            updateTransform();
         });
 
     </script>
