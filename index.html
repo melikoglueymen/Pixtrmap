@@ -3,108 +3,241 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Eymen Pixmap Pro</title>
+    <title>Eymen Pixmap World</title>
     <style>
-        :root { --bg: #1a1a1a; --grid-bg: #2a2a2a; }
-        body { 
-            margin: 0; padding: 0; background: var(--bg); 
-            color: white; font-family: 'Segoe UI', sans-serif;
-            overflow: hidden; display: flex; flex-direction: column; height: 100vh;
-        }
-        
-        /* Üst Menü */
-        header { padding: 10px; background: #333; display: flex; justify-content: space-between; align-items: center; z-index: 10; box-shadow: 0 2px 10px rgba(0,0,0,0.5); }
-        
-        /* Çizim Alanı (Canvas Container) */
-        #viewport { 
-            flex: 1; position: relative; overflow: auto; 
-            display: flex; align-items: center; justify-content: center;
-            background-image: radial-gradient(#333 1px, transparent 1px);
-            background-size: 20px 20px;
-        }
-
-        #canvas { 
-            display: grid; 
-            grid-template-columns: repeat(50, 20px); 
-            grid-template-rows: repeat(50, 20px); 
-            background: #000; gap: 1px; border: 5px solid #444;
+        /* Genel Tasarım ve Arka Plan */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #cccccc; /* Ekrandaki gri arka plan */
+            font-family: Arial, sans-serif;
+            overflow: hidden; /* Kaydırma çubuklarını gizle */
             user-select: none;
         }
 
-        .pixel { width: 20px; height: 20px; background: #fff; transition: 0.1s; }
-        .pixel:hover { filter: brightness(0.8); }
-
-        /* Alt Panel (Renkler) */
-        .toolbar { 
-            height: 80px; background: #333; display: flex; 
-            align-items: center; justify-content: center; gap: 15px;
-            border-top: 2px solid #444; z-index: 10;
+        /* Harita ve Çizim Alanı */
+        #map-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            cursor: grab;
         }
 
-        .color-dot { 
-            width: 40px; height: 40px; border-radius: 50%; 
-            border: 3px solid transparent; cursor: pointer; transform: scale(1);
-            transition: 0.2s;
+        #map-container:active {
+            cursor: grabbing;
         }
-        .color-dot.active { border-color: white; transform: scale(1.2); }
+
+        #map-wrapper {
+            position: absolute;
+            width: 2000px; /* Haritanın genel boyutu */
+            height: 1000px;
+            /* Dünya haritası SVG'si ve okyanus mavisi */
+            background-color: #c4dcf0; 
+            background-image: url('https://upload.wikimedia.org/wikipedia/commons/archive/a/a2/20060906000547%21BlankMap-World6.svg');
+            background-size: cover;
+            background-position: center;
+            transform-origin: 0 0;
+            box-shadow: 0 0 20px rgba(0,0,0,0.2);
+        }
+
+        /* Çizimlerin Yapılacağı Şeffaf Canvas */
+        #canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated; /* Piksellerin net görünmesi için */
+        }
+
+        /* Sol Araç Çubuğu (Toolbar) */
+        .toolbar-left {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            flex-direction: column;
+            background: white;
+            border: 1px solid #aaa;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .toolbar-left button {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border: none;
+            border-bottom: 1px solid #eee;
+            font-size: 18px;
+            cursor: pointer;
+        }
+        .toolbar-left button:hover { background: #f0f0f0; }
+
+        /* Sol Alt Bilgi Paneli (Koordinat ve Kişi Sayısı) */
+        .bottom-left-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .info-box {
+            background: white;
+            border: 1px solid #aaa;
+            padding: 8px 12px;
+            font-size: 14px;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+
+        /* Sağ Alt Palet (Renkler) */
+        .bottom-right-panel {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            background: white;
+            padding: 5px;
+            border: 1px solid #aaa;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .color-btn {
+            width: 30px;
+            height: 30px;
+            border: 1px solid #000;
+            cursor: pointer;
+        }
+        .color-btn.active {
+            border: 3px solid #ffcc00;
+            transform: scale(1.1);
+        }
     </style>
 </head>
 <body>
 
-    <header>
-        <span><strong>PixMap</strong> v2.0</span>
-        <div id="coords">X: 0, Y: 0</div>
-    </header>
-
-    <div id="viewport">
-        <div id="canvas"></div>
+    <div id="map-container">
+        <div id="map-wrapper" style="transform: translate(0px, 0px) scale(1);">
+            <canvas id="canvas" width="2000" height="1000"></canvas>
+        </div>
     </div>
 
-    <div class="toolbar" id="palette">
+    <div class="toolbar-left">
+        <button title="Merkeze Dön">🏠</button>
+        <button title="Ayarlar">⚙️</button>
+        <button title="Profil">👤</button>
+        <button title="İndir">📥</button>
+        <button title="Bilgi">❓</button>
+        <button title="Oyuncular">👥</button>
+    </div>
+
+    <div class="bottom-left-panel">
+        <div class="info-box">✏️ Harita</div>
+        <div class="info-box">👥 1 Çevrimiçi</div>
+        <div class="info-box" id="coordsDisplay">(0, 0)</div>
+    </div>
+
+    <div class="bottom-right-panel" id="palette">
         </div>
 
     <script>
+        const container = document.getElementById('map-container');
+        const wrapper = document.getElementById('map-wrapper');
         const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const coordsDisplay = document.getElementById('coordsDisplay');
         const palette = document.getElementById('palette');
-        const coordsDisplay = document.getElementById('coords');
-        
-        const colors = ['#000000', '#ffffff', '#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff'];
-        let selectedColor = '#ff0000';
 
-        // 1. Paleti Oluştur
+        // Renkler ve Çizim Ayarları
+        const colors = ['#000000', '#ffffff', '#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff'];
+        let selectedColor = '#000000';
+        const pixelSize = 4; // Her bir tıklamada 4x4 piksellik bir kare boyar (daha rahat görünmesi için)
+
+        // Paleti Oluştur
         colors.forEach(color => {
-            const dot = document.createElement('div');
-            dot.className = 'color-dot';
-            dot.style.background = color;
-            if(color === selectedColor) dot.classList.add('active');
+            const btn = document.createElement('div');
+            btn.className = 'color-btn';
+            btn.style.backgroundColor = color;
+            if(color === selectedColor) btn.classList.add('active');
             
-            dot.onclick = () => {
-                document.querySelector('.color-dot.active').classList.remove('active');
-                dot.classList.add('active');
+            btn.addEventListener('click', () => {
+                document.querySelector('.color-btn.active').classList.remove('active');
+                btn.classList.add('active');
                 selectedColor = color;
-            };
-            palette.appendChild(dot);
+            });
+            palette.appendChild(btn);
         });
 
-        // 2. 50x50 Grid Oluştur (2500 Pixel)
-        for (let i = 0; i < 2500; i++) {
-            const pixel = document.createElement('div');
-            pixel.className = 'pixel';
+        // Harita Sürükleme ve Yakınlaştırma (Pan & Zoom) Değişkenleri
+        let isDragging = false;
+        let startX, startY;
+        let panX = (window.innerWidth - 2000) / 2; // Başlangıçta ortala
+        let panY = (window.innerHeight - 1000) / 2;
+        let scale = 1;
+
+        // Başlangıç pozisyonunu ayarla
+        updateTransform();
+
+        // 1. Sürükleme İşlemleri (Mouse & Dokunmatik)
+        container.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            startX = e.clientX - panX;
+            startY = e.clientY - panY;
+        });
+
+        window.addEventListener('mouseup', () => isDragging = false);
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            panX = e.clientX - startX;
+            panY = e.clientY - startY;
+            updateTransform();
+        });
+
+        // 2. Yakınlaştırma (Mouse Tekerleği)
+        container.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const zoomAmount = e.deltaY * -0.001;
+            const newScale = Math.min(Math.max(0.2, scale + zoomAmount), 5); // Max 5x zoom, Min 0.2x
             
-            // Koordinat hesaplama
-            const x = i % 50;
-            const y = Math.floor(i / 50);
+            // Zoom yaparken farenin olduğu yere doğru yaklaşma mantığı (basitleştirilmiş)
+            scale = newScale;
+            updateTransform();
+        });
 
-            pixel.onclick = () => {
-                pixel.style.backgroundColor = selectedColor;
-            };
-
-            pixel.onmouseover = () => {
-                coordsDisplay.innerText = `X: ${x}, Y: ${y}`;
-            };
-
-            canvas.appendChild(pixel);
+        function updateTransform() {
+            wrapper.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
         }
+
+        // 3. Piksel Çizme ve Koordinat Bulma
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = Math.floor((e.clientX - rect.left) / scale);
+            const y = Math.floor((e.clientY - rect.top) / scale);
+            coordsDisplay.innerText = `(${x}, ${y})`;
+        });
+
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            // Tıklanan noktanın canvas üzerindeki gerçek X ve Y'sini hesapla
+            const x = Math.floor((e.clientX - rect.left) / scale);
+            const y = Math.floor((e.clientY - rect.top) / scale);
+
+            // Rengi Canvas'a çiz
+            ctx.fillStyle = selectedColor;
+            
+            // Pikselleri ızgaraya oturtmak için yuvarlama (Örn: 4'ün katları)
+            const gridX = Math.floor(x / pixelSize) * pixelSize;
+            const gridY = Math.floor(y / pixelSize) * pixelSize;
+            
+            ctx.fillRect(gridX, gridY, pixelSize, pixelSize);
+        });
+
     </script>
 </body>
 </html>
